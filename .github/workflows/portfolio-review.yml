@@ -46,9 +46,9 @@ jobs:
                 assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
                 assert.equal(await page.evaluate(() => Array.from(document.querySelectorAll('a[href^="#"]')).every(a => document.querySelector(a.hash))), true);
                 const toggle = page.locator('#motion');
-                assert.equal(await toggle.getAttribute('aria-label'), 'Play motion');
+                assert.equal(await toggle.getAttribute('aria-label'), 'Play tour');
                 await toggle.click();
-                assert.equal(await toggle.getAttribute('aria-label'), 'Pause motion');
+                assert.equal(await toggle.getAttribute('aria-label'), 'Pause tour');
                 await toggle.click();
                 if (width <= 760) {
                   await page.locator('.menu').click();
@@ -66,6 +66,7 @@ jobs:
                 await page.locator('footer a').click();
                 await page.waitForURL('**/#top');
                 await page.emulateMedia({reducedMotion:'no-preference'});
+                await toggle.click();
                 await page.waitForSelector('html.moving');
                 await toggle.click();
                 await page.waitForSelector('html.still');
@@ -73,6 +74,47 @@ jobs:
                 console.log('Passed', width, height);
                 await page.close();
               }
+
+              // Watch the tour in real time, including the stacked mobile projects.
+              await Promise.all([[1440,900],[390,844]].map(async ([width,height]) => {
+                const page = await browser.newPage({viewport:{width,height}, reducedMotion:'no-preference'});
+                const errors = [];
+                page.on('pageerror', e => errors.push(e.message));
+                const toggle = page.locator('#motion');
+                const url = 'http://127.0.0.1:8200/';
+                await page.goto(url);
+                await page.waitForSelector('html.moving');
+                await page.waitForFunction(() => window.scrollY > 100);
+                await toggle.click();
+                const paused = await page.evaluate(() => scrollY);
+                await page.waitForTimeout(300);
+                assert.equal(await page.evaluate(() => scrollY), paused);
+                await toggle.click();
+                await page.waitForFunction(y => scrollY > y + 30, paused);
+                await page.mouse.wheel(0, 60);
+                await page.waitForSelector('html.still');
+                await page.waitForTimeout(300);
+                await toggle.click();
+                for (const id of ['story','projects','skills','contact']) {
+                  await page.waitForSelector('a[href="#' + id + '"][aria-current]', {state:'attached',timeout:60000});
+                  await page.waitForTimeout(1800);
+                  await page.screenshot({path:'preview-' + id + '-' + width + '.jpg',quality:80});
+                  console.log('Reached', id, width);
+                }
+                await page.waitForSelector('html.ended');
+                assert.equal(await toggle.getAttribute('aria-label'), 'Replay tour');
+                assert.ok(await page.evaluate(() => scrollY + innerHeight >= document.documentElement.scrollHeight - 2));
+                await toggle.click();
+                await page.waitForSelector('html.moving');
+                assert.equal(await page.evaluate(() => scrollY), 0);
+                await page.keyboard.press('Escape');
+                await page.waitForSelector('html.still');
+                await page.goto(url + '?direct#skills');
+                await page.waitForSelector('html.still');
+                assert.equal(await toggle.getAttribute('aria-label'), 'Play tour');
+                assert.deepEqual(errors, []);
+                await page.close();
+              }));
             } finally { await browser.close(); }
           })().catch(error => { console.error(error); process.exitCode = 1; });
           JS

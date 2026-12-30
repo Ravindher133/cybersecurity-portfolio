@@ -69,7 +69,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const canvas = hero.querySelector('canvas');
 const ctx = canvas.getContext('2d');
 let visible = false;
-let moving = !reduced.matches;
+let moving = false;
 let frame;
 let last = 0;
 let width, height, sparks;
@@ -108,28 +108,190 @@ function paint(now) {
 function syncMotion() {
   root.classList.toggle('still', !moving);
   root.classList.toggle('moving', moving);
-  motion.setAttribute('aria-label', moving ? 'Pause motion' : 'Play motion');
-  motion.title = motion.getAttribute('aria-label');
+  const label = moving ? 'Pause tour' : ended ? 'Replay tour' : 'Play tour';
+  root.classList.toggle('ended', ended);
+  motion.querySelector('span').textContent = label;
+  motion.setAttribute('aria-label', label);
+  motion.title = label;
   const run = visible && moving && !document.hidden;
   hero.querySelector('.landscape img').style.animationPlayState = run ? 'running' : 'paused';
   cancelAnimationFrame(frame);
   if (run) frame = requestAnimationFrame(paint);
   else ctx.clearRect(0, 0, width, height);
 }
-motion.hidden = false;
-motion.addEventListener('click', () => {
-  moving = !moving;
-  syncMotion();
-});
-reduced.addEventListener('change', () => {
-  moving = !reduced.matches;
-  syncMotion();
-});
-document.addEventListener('visibilitychange', syncMotion);
 new ResizeObserver(sizeCanvas).observe(hero);
 new IntersectionObserver(([entry]) => {
   visible = entry.isIntersecting;
   syncMotion();
 }).observe(hero);
 sizeCanvas();
-syncMotion();
+
+// A shot has a destination and a duration. Repeated positions give readers
+// time to finish a section. Tall layouts pan through the content instead.
+const mobile = matchMedia('(max-width:760px)');
+let shots = [];
+let elapsed = 0;
+let ended = false;
+let playbackFrame;
+let previousTime;
+let expectedY = 0;
+let ready = false;
+let autoplay = !reduced.matches && !location.hash;
+
+function composeTour() {
+  const maxY = Math.max(0, root.scrollHeight - innerHeight);
+  const bar = header.offsetHeight;
+  const room = innerHeight - bar - 48;
+  const timeline = [{ y:0, time:0 }];
+  function shot(y, duration) {
+    const previous = timeline.at(-1);
+    timeline.push({
+      y: Math.min(maxY, Math.max(previous.y, Math.round(y))),
+      time: previous.time + duration
+    });
+  }
+  function chapter(first, last, readingTime) {
+    const top = first.offsetTop;
+    const bottom = last.offsetTop + last.offsetHeight;
+    const spare = room - (bottom - top);
+    const start = top - bar - 24 - Math.max(0, spare / 2);
+    const overflow = Math.max(0, -spare);
+    shot(start, 2300);
+    if (overflow > 0) {
+      // Hold briefly on the image, then settle on the text below it.
+      shot(start, 1600);
+      shot(start + overflow, Math.max(3000, overflow * 14));
+      shot(start + overflow, readingTime * .75);
+    } else {
+      shot(start, readingTime);
+    }
+  }
+
+  shot(0, 4500);
+  if (hero.offsetHeight > innerHeight + 40) {
+    shot(hero.offsetHeight - innerHeight, 2400);
+    shot(hero.offsetHeight - innerHeight, 1600);
+  }
+  const story = document.querySelector('.story-grid');
+  chapter(story, story, 15500);
+  const projects = document.querySelectorAll('.project');
+  const heading = document.querySelector('#projects .label');
+  if (mobile.matches) {
+    projects.forEach((card, i) => chapter(i === 0 ? heading : card, card, 7200));
+  } else {
+    chapter(heading, document.querySelector('.projects'), 20000);
+  }
+  const skills = document.querySelector('.skills-grid');
+  chapter(skills, skills, 12500);
+  const contact = document.querySelector('#contact .wrap');
+  if (contact.offsetTop < maxY + bar) chapter(contact, contact, 5000);
+  shot(maxY, 2500);
+  return timeline;
+}
+
+function renderTour() {
+  const total = shots.at(-1).time;
+  const i = shots.findIndex(shot => shot.time > elapsed);
+  let y = shots.at(-1).y;
+  if (i > 0) {
+    const from = shots[i - 1], to = shots[i];
+    const t = (elapsed - from.time) / (to.time - from.time);
+    const ease = (1 - Math.cos(Math.PI * t)) / 2;
+    y = from.y + (to.y - from.y) * ease;
+  }
+  expectedY = Math.round(y);
+  if (Math.abs(scrollY - expectedY) > .5) {
+    window.scrollTo({top:expectedY, behavior:'instant'});
+  }
+  motion.style.setProperty('--elapsed', Math.min(1, elapsed / total));
+}
+
+function advance(now) {
+  if (previousTime !== undefined) elapsed += Math.min(now - previousTime, 100);
+  previousTime = now;
+  renderTour();
+  if (elapsed >= shots.at(-1).time) {
+    ended = true;
+    setPlaying(false);
+  } else {
+    playbackFrame = requestAnimationFrame(advance);
+  }
+}
+
+function setPlaying(play) {
+  cancelAnimationFrame(playbackFrame);
+  previousTime = undefined;
+  moving = play;
+  syncMotion();
+  if (moving && !document.hidden) playbackFrame = requestAnimationFrame(advance);
+}
+
+// Resume a manual position on the matching part of the eased camera move.
+function alignToScroll() {
+  expectedY = Math.max(0, scrollY);
+  ended = expectedY >= shots.at(-1).y - 2;
+  const i = shots.findIndex(shot => shot.y >= expectedY);
+  if (ended) elapsed = shots.at(-1).time;
+  else if (i <= 0) elapsed = 0;
+  else {
+    const from = shots[i - 1], to = shots[i];
+    const fraction = (expectedY - from.y) / (to.y - from.y);
+    elapsed = from.time + Math.acos(1 - 2 * fraction) / Math.PI * (to.time - from.time);
+  }
+  motion.style.setProperty('--elapsed', elapsed / shots.at(-1).time);
+}
+
+function interrupt() {
+  autoplay = false;
+  if (moving) setPlaying(false);
+}
+function toggleTour() {
+  if (!ready) return;
+  if (moving) return interrupt();
+  showMenu(false);
+  if (ended) {
+    elapsed = 0;
+    ended = false;
+  }
+  renderTour();
+  setPlaying(true);
+}
+motion.addEventListener('click', toggleTour);
+addEventListener('wheel', interrupt, {passive:true});
+addEventListener('touchmove', interrupt, {passive:true});
+addEventListener('hashchange', interrupt);
+document.addEventListener('click', event => {
+  if (event.target.closest('a, .menu')) interrupt();
+});
+document.addEventListener('keydown', event => {
+  if (event.code === 'Space' && !event.target.closest('a,button')) {
+    event.preventDefault();
+    if (!event.repeat) toggleTour();
+  } else if (['Tab','Escape','PageDown','PageUp','Home','End','ArrowDown','ArrowUp'].includes(event.key)) {
+    interrupt();
+  }
+});
+addEventListener('scroll', () => {
+  if (!ready || Math.abs(scrollY - expectedY) <= 1) return;
+  // Also catch scrollbar drags and scrolling by assistive technology.
+  interrupt();
+  const wasEnded = ended;
+  alignToScroll();
+  if (wasEnded !== ended) syncMotion();
+}, {passive:true});
+document.addEventListener('visibilitychange', () => setPlaying(moving));
+reduced.addEventListener('change', interrupt);
+addEventListener('resize', () => {
+  if (!ready) return;
+  shots = composeTour();
+  alignToScroll();
+  setPlaying(moving && !ended);
+});
+
+document.fonts.ready.then(() => {
+  shots = composeTour();
+  alignToScroll();
+  ready = true;
+  motion.hidden = false;
+  setPlaying(autoplay && scrollY === 0);
+});
