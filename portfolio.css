@@ -1,0 +1,188 @@
+@font-face{font-family:Bebas;src:url(assets/BebasNeue_400Regular.woff2) format("woff2");font-display:swap}
+@font-face{font-family:DM;src:url(assets/DMSans_400Regular.woff2) format("woff2");font-display:swap}
+@font-face{font-family:DM;src:url(assets/DMSans_700Bold.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:Mono;src:url(assets/DMMono_400Regular.woff2) format("woff2");font-display:swap}
+
+:root {
+  color-scheme: dark;
+  --bg: #090909;
+  --white: #faf7f0;
+  --orange: #ff5732;
+  --muted: #bebbb9;
+  --line: #ffffff29;
+  --gutter: clamp(24px, 7vw, 150px);
+  --bar: clamp(80px, 11svh, 108px);
+}
+* {box-sizing:border-box}
+html {scroll-behavior:smooth; scroll-padding-top:var(--bar)}
+body {margin:0; background:var(--bg); color:var(--white); font:normal 17px/1.65 DM,Arial,sans-serif}
+::selection {background:var(--orange); color:black}
+h1,h2,h3,p,dl,dd,figure {margin:0}
+a {color:inherit; text-decoration:none}
+button {border:none; background:none; cursor:pointer; padding:0; color:inherit}
+:focus-visible {outline:3px solid #ffac80; outline-offset:6px}
+[hidden] {display:none!important}
+img {display:block}
+svg {width:20px; height:20px; stroke:currentColor; stroke-width:1.75; fill:none}
+.icons {position:absolute; width:0; height:0}
+.down {transform:rotate(90deg)}
+.up {transform:rotate(-90deg)}
+.wrap {width:min(calc(100% - 2 * var(--gutter)), 1580px); margin-inline:auto}
+.skip {position:fixed; top:-100px; left:20px; background:var(--white); color:black; z-index:20; padding:10px}
+.skip:focus {top:20px}
+
+/* Navigation */
+#header {position:fixed; inset:0 0 auto; z-index:10; transition:background .3s}
+#header.scrolled, #header.open {background:#090909ed; backdrop-filter:blur(16px)}
+.progress {height:2px; position:absolute; inset:auto 0 0; background:var(--orange); transform:scaleX(0); transform-origin:left}
+.bar,nav,.contact-link,.btn,.actions,.strip,.scroll,.location,.text-link,footer {display:flex; align-items:center}
+.bar {height:var(--bar); justify-content:space-between}
+.brand {display:grid; place-items:center; min-height:44px}
+nav {position:absolute; left:50%; transform:translateX(-50%); gap:clamp(28px,3.3vw,60px)}
+nav a, .contact-link, .btn, .text-link {font-size:14px; font-weight:700}
+nav a {color:#cfccca; padding:12px 0; position:relative; transition:color .25s}
+nav a::after {content:""; position:absolute; bottom:4px; left:0; width:100%; height:2px; background:var(--orange); transform:scaleX(0); transform-origin:left; transition:transform .28s}
+nav a[aria-current],nav a:hover {color:white}
+nav a[aria-current]::after,nav a:hover::after {transform:scaleX(1)}
+.contact-link, .btn, #motion {border:1px solid #ffffff50; border-radius:5px; background:#0b0b0b60; justify-content:center; transition:background .25s,border-color .25s,color .25s}
+.contact-link {gap:20px; height:45px; padding:0 18px}
+.contact-link svg {width:17px; color:var(--orange)}
+.contact-link:hover,.secondary:hover,#motion:hover {border-color:var(--white); background:#262321}
+.menu {display:none}
+
+/* Opening scene */
+.hero {isolation:isolate; display:grid; align-items:center; position:relative; min-height:max(650px,100vh); min-height:max(650px,100svh); overflow:hidden}
+.landscape, .landscape::after,canvas {position:absolute; inset:0; width:100%; height:100%; z-index:-1; pointer-events:none}
+.landscape img {position:absolute; width:100%; height:91%; bottom:0; object-fit:cover; object-position:68% 0; mask-image:linear-gradient(transparent,black 10%); transform-origin:75% 47%}
+.landscape::after {content:""; z-index:0; background:linear-gradient(to top,var(--bg),transparent 25%),linear-gradient(90deg,#090909da 0%,#090909a6 28%,transparent 66%)}
+.intro {padding:calc(var(--bar) + 32px) 0 120px}
+.label,small,.strip,footer {font:400 12px/1.5 Mono,monospace; text-transform:uppercase; letter-spacing:.14em}
+.label {color:#ff704b; display:flex; align-items:center; gap:17px; font-size:clamp(12px,.95vw,16px); letter-spacing:.19em}
+.label::before {content:""; width:43px; height:2px; background:var(--orange)}
+h1,h2,h3 {font-family:Bebas,Impact,"Arial Narrow",sans-serif; font-weight:400; line-height:.94}
+h1 {font-size:min(11.45vw,211px); margin: .16em 0 .11em -.02em; letter-spacing:-.012em}
+h1 span,h2 span {color:var(--orange)}
+.lead {max-width:min(26em,43vw); color:#dad7d3; font-size:clamp(18px,1.43vw,25px); line-height:1.55; text-wrap:pretty}
+.actions {gap:16px; margin-top:clamp(30px,4.6vh,52px)}
+.btn {min-height:56px; padding:0 26px; gap:12px; font-size:16px}
+.primary {background:var(--orange); color:#110c09; border-color:var(--orange); gap:24px}
+.primary:hover {background:#ff7955; border-color:#ff7955}
+.primary svg {stroke-width:2}
+.secondary .out {width:16px; color:#d5d3d0}
+.strip {position:absolute; left:50%; transform:translateX(-50%); bottom:clamp(24px,5vh,68px); font-size:11px; color:#dbd8d6; gap:26px}
+.scroll {margin-right:auto; gap:15px; min-height:44px}
+.mouse {display:block; position:relative; width:17px; height:27px; border:1.5px solid #fff9; border-radius:12px}
+.mouse::after {position:absolute; content:""; width:3px; height:6px; border-radius:4px; top:5px; left:calc(50% - 1.5px); background:var(--orange)}
+.location {gap:12px}
+.location svg {color:var(--orange); stroke-width:1.4; width:18px}
+time:not(:empty) {border-left:1px solid #fff5; padding-left:13px; letter-spacing:.08em}
+#motion {display:grid; place-items:center; width:44px; height:44px; border-radius:50%}
+#motion svg {stroke-width:2.4}
+.play,.still .pause {display:none}
+.still .play {display:block; fill:currentColor; stroke:none}
+
+/* Chapters */
+.chapter {padding:clamp(80px,9vw,165px) 0; border-top:1px solid var(--line)}
+h2 {font-size:clamp(54px,6.1vw,112px); margin:28px 0}
+.story-grid,.skills-grid {display:grid; grid-template-columns:38% 1fr; gap:10%; align-items:center}
+.portrait {position:relative; background:#261a16; overflow:hidden; aspect-ratio:4/4.55}
+.portrait img {width:100%; height:100%; object-fit:cover; object-position:center 12%; filter:grayscale(100%) contrast(1.09)}
+.portrait::after {content:""; position:absolute; inset:0; background:linear-gradient(25deg,#0b06035e,transparent 58%),linear-gradient(90deg,#ff4b181f,transparent 42%)}
+.chapter p:not(.label),dd {color:var(--muted); max-width:56ch; margin-bottom:1em}
+.text-link {width:fit-content; gap:10px; min-height:44px; letter-spacing:0; text-transform:none; font-family:DM,Arial,sans-serif}
+.text-link svg {width:17px; color:var(--orange)}
+.text-link:hover,.project:hover .text-link,.scroll:hover {color:#ff7955}
+#projects {background:#0e0e0e}
+.projects {display:grid; grid-template-columns:repeat(3,1fr); gap:clamp(18px,2.4vw,48px); margin-top:48px}
+.project {display:flex; flex-direction:column}
+.cover {overflow:hidden; position:relative; aspect-ratio:1.05; background:#181818}
+.cover img {position:absolute; width:303%; height:auto; left:50%; top:50%; transform:translate(-50%,-50%); transition:scale .75s; transform-origin:50% 50%}
+.project:first-child img {left:151%; transform-origin:16.67% 50%}
+.project:nth-child(2) img {top:59%}
+.project:last-child img {left:-51%; transform-origin:83.33% 50%}
+.project:hover img,.project:focus-visible img {scale:1.045}
+.details {padding-top:26px; display:flex; flex-direction:column; flex:1}
+small {font-size:11px; color:#ff7855}
+h3 {font-size:clamp(36px,3.3vw,64px); margin:13px 0}
+.details p {font-size:16px}
+.details .text-link {margin-top:auto}
+.skills-grid {align-items:start}
+dt {padding:22px 0 5px; font-weight:bold; font-size:22px; border-top:1px solid var(--line)}
+dd {padding-bottom:8px}
+#contact {background:linear-gradient(90deg,#090909 12%,#090909d9 35%,transparent 80%),linear-gradient(0deg,#090909,transparent 65%),url(assets/eclipse.webp) 73% 47%/cover}
+#contact p:not(.label) {max-width:min(45ch,50%)}
+#contact h2 {font-size:min(10vw,192px)}
+footer {padding:25px 0; justify-content:space-between; color:var(--muted); border-top:1px solid var(--line)}
+@media (min-aspect-ratio: 23/10) {
+  .landscape img {height:98%; object-position:center 8%}
+  h1 {font-size:min(10vw,20vh)}
+}
+@media (max-width:1000px) {
+  :root {--gutter:5vw}
+  .landscape img {object-position:67% top}
+  .landscape::after {background:linear-gradient(to top,var(--bg),transparent 25%),linear-gradient(90deg,#090909da,#0909098a 46%,transparent 78%)}
+  .story-grid,.skills-grid {gap:6%}
+  .portrait {aspect-ratio:3/4}
+  .projects {gap:20px}
+  .btn {padding:0 20px; min-height:52px}
+}
+@media (max-width:760px) {
+  :root {--bar:72px; --gutter:6vw}
+  .brand img {width:48px}
+  .contact-link {font-size:13px; gap:10px; height:40px; padding:0 13px; margin-left:auto}
+  .menu {display:grid; gap:6px; place-content:center; order:3; width:44px; height:44px; margin:0 -10px 0 14px}
+  .menu span {width:24px; height:2px; background:var(--white); transition:transform .25s}
+  .open .menu span:first-child {transform:translateY(4px) rotate(45deg)}
+  .open .menu span:last-child {transform:translateY(-4px) rotate(-45deg)}
+  nav {background:#0a0a0afe; position:absolute; top:100%; width:100%; padding:16px var(--gutter) 32px; border-bottom:1px solid var(--line); display:grid; gap:4px}
+  nav a {font-size:20px; width:fit-content}
+  .menu:not([hidden])[aria-expanded="false"] + nav {display:none}
+  #header:has(.menu[hidden]) {position:absolute}
+  .menu[hidden] + nav {display:flex; padding:0 var(--gutter); justify-content:space-between; background:var(--bg)}
+  .menu[hidden] + nav a {font-size:14px}
+  .hero {min-height:max(730px,100svh); align-items:end}
+  .landscape img {height:59%; top:7%; object-position:82% top; transform-origin:55% 40%}
+  .landscape::after {background:linear-gradient(transparent 35%,#0909096b 47%,#090909 65%)}
+  .intro {padding: max(340px,43svh) 0 112px}
+  .label {font-size:11px; gap:12px; letter-spacing:.14em}
+  .label::before {width:32px}
+  h1 {font-size:18.2vw; margin:.18em 0 .14em -.02em}
+  .lead {max-width:28em; font-size:17px}
+  .actions {gap:12px; margin-top:24px}
+  .btn {font-size:14px; gap:9px; padding:0 16px; min-height:48px}
+  .primary {gap:15px}
+  .strip {bottom:18px; gap:14px; font-size:10px; justify-content:space-between}
+  .scroll {display:none}
+  .location {gap:9px}
+  .story-grid,.skills-grid,.projects {grid-template-columns:1fr; gap:40px}
+  .portrait {aspect-ratio:1 / 1; width:min(100%,390px)}
+  .chapter {padding:70px 0}
+  h2 {font-size:clamp(43px,10.4vw,72px); margin:22px 0}
+  .cover {aspect-ratio:1.1}
+  .details {padding-top:20px}
+  .skills-grid {gap:8px}
+  #contact {background-position:78% center; background-image:linear-gradient(90deg,#090909ed,#09090999), url(assets/eclipse.webp)}
+  #contact h2 {font-size:17vw}
+  #contact p:not(.label) {max-width:100%}
+  footer {font-size:10px}
+}
+@media (max-width:380px) {
+  .btn {gap:7px; padding:0 12px}
+  .secondary .out {display:none}
+  .lead {font-size:16px}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .moving .mouse::after {animation:scroll 2.2s ease-in-out infinite}
+  .moving .landscape img {animation:push 24s ease-in-out alternate infinite}
+  .intro {animation:enter 1s cubic-bezier(.2,.6,.25,1) both}
+  .moving .reveal {transition:opacity .7s,transform .85s cubic-bezier(.16,1,.3,1)}
+  .moving .waiting {opacity:0; transform:translateY(28px)}
+}
+@keyframes enter {from {opacity:0; transform:translateY(18px)}}
+@keyframes push {to {transform:scale(1.035)}}
+@keyframes scroll {50% {transform:translateY(8px)}}
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after {transition:none!important}
+}
+html.still {scroll-behavior:auto}
+.still .intro {animation:none}
