@@ -1,0 +1,84 @@
+name: Portfolio browser checks
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - index.html
+      - portfolio.css
+      - portfolio.js
+      - assets/**
+      - .github/workflows/portfolio-review.yml
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check layout, navigation and motion in Chrome
+        run: |
+          npm install --prefix "$RUNNER_TEMP" --ignore-scripts --no-audit --no-fund playwright-core@1.52.0
+          python3 -m http.server 8200 --bind 127.0.0.1 &
+          trap 'kill $!' EXIT
+          NODE_PATH="$RUNNER_TEMP/node_modules" node <<'JS'
+          const { chromium } = require('playwright-core');
+          const assert = require('node:assert/strict');
+          (async () => {
+            const browser = await chromium.launch({ channel: 'chrome' });
+            try {
+              for (const [width, height] of [[1440,900],[1280,720],[820,1180],[390,844],[320,640]]) {
+                const page = await browser.newPage({ viewport: {width, height}, reducedMotion: 'reduce' });
+                const errors = [];
+                page.on('pageerror', e => errors.push(e.message));
+                page.on('response', r => { if (!r.ok()) errors.push(r.url()) });
+                await page.goto('http://127.0.0.1:8200/');
+                await page.evaluate(() => document.fonts.ready);
+                await page.evaluate(() => Promise.all(Array.from(document.images, img => {
+                  img.loading = 'eager';
+                  return img.decode();
+                })));
+                await page.screenshot({path:'preview-' + width + '.jpg', fullPage:true, quality:82});
+                assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+                assert.equal(await page.evaluate(() => Array.from(document.querySelectorAll('a[href^="#"]')).every(a => document.querySelector(a.hash))), true);
+                const toggle = page.locator('#motion');
+                assert.equal(await toggle.getAttribute('aria-label'), 'Play motion');
+                await toggle.click();
+                assert.equal(await toggle.getAttribute('aria-label'), 'Pause motion');
+                await toggle.click();
+                if (width <= 760) {
+                  await page.locator('.menu').click();
+                  await page.keyboard.press('Escape');
+                  assert.equal(await page.locator('#nav').isVisible(), false);
+                  await page.locator('.menu').click();
+                }
+                await page.locator('nav a[href="#projects"]').click();
+                await page.waitForURL('**/#projects');
+                await page.locator('#projects h2').waitFor();
+                assert.equal(await page.locator('#projects h2').evaluate(el => el.getBoundingClientRect().top < innerHeight),true);
+                assert.equal(await page.locator('.project').count(),3);
+                await page.locator('.contact-link').click();
+                await page.waitForURL('**/#contact');
+                await page.locator('footer a').click();
+                await page.waitForURL('**/#top');
+                await page.emulateMedia({reducedMotion:'no-preference'});
+                await page.waitForSelector('html.moving');
+                await toggle.click();
+                await page.waitForSelector('html.still');
+                assert.deepEqual(errors, []);
+                console.log('Passed', width, height);
+                await page.close();
+              }
+            } finally { await browser.close(); }
+          })().catch(error => { console.error(error); process.exitCode = 1; });
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portfolio-previews
+          path: preview-*.jpg
+          retention-days: 2
