@@ -71,15 +71,18 @@ h1 span,h2 span {color:var(--orange)}
 .secondary .out {width:16px; color:#d5d3d0}
 .strip {position:absolute; left:50%; transform:translateX(-50%); bottom:clamp(24px,5vh,68px); font-size:11px; color:#dbd8d6; gap:26px}
 .scroll {margin-right:auto; gap:15px; min-height:44px}
-.mouse {display:block; position:relative; width:17px; height:27px; border:1.5px solid #fff9; border-radius:12px}
-.mouse::after {position:absolute; content:""; width:3px; height:6px; border-radius:4px; top:5px; left:calc(50% - 1.5px); background:var(--orange)}
+.scroll svg {color:var(--orange)}
 .location {gap:12px}
 .location svg {color:var(--orange); stroke-width:1.4; width:18px}
 time:not(:empty) {border-left:1px solid #fff5; padding-left:13px; letter-spacing:.08em}
-#motion {display:grid; place-items:center; width:44px; height:44px; border-radius:50%}
-#motion svg {stroke-width:2.4}
-.play,.still .pause {display:none}
-.still .play {display:block; fill:currentColor; stroke:none}
+.controls {display:flex; align-items:center; gap:16px}
+#motion {position:relative; overflow:hidden; display:flex; align-items:center; gap:7px; height:45px; width:126px; font:700 14px DM,Arial,sans-serif}
+#motion::after {content:""; position:absolute; inset:auto 0 0; height:2px; background:var(--orange); transform:scaleX(var(--elapsed,0)); transform-origin:left}
+#motion svg {stroke-width:2.4; color:var(--orange)}
+.play,.replay,.still .pause,.ended .play {display:none}
+.still:not(.ended) .play {display:block; fill:currentColor; stroke:none}
+.ended .replay {display:block}
+.still .landscape img {animation-play-state:paused}
 
 /* Chapters */
 .chapter {padding:clamp(80px,9vw,165px) 0; border-top:1px solid var(--line)}
@@ -117,6 +120,11 @@ footer {padding:25px 0; justify-content:space-between; color:var(--muted); borde
   .landscape img {height:98%; object-position:center 8%}
   h1 {font-size:min(10vw,20vh)}
 }
+@media (max-width:1100px) {
+  #motion {width:44px; height:44px; border-radius:50%}
+  #motion span,#motion::after {display:none}
+  .controls {gap:10px}
+}
 @media (max-width:1000px) {
   :root {--gutter:5vw}
   .landscape img {object-position:67% top}
@@ -126,9 +134,14 @@ footer {padding:25px 0; justify-content:space-between; color:var(--muted); borde
   .projects {gap:20px}
   .btn {padding:0 20px; min-height:52px}
 }
+@media (min-width:761px) and (max-width:860px) {
+  nav {left:46%; gap:20px}
+  .contact-link {padding:0 12px; gap:12px}
+}
 @media (max-width:760px) {
   :root {--bar:72px; --gutter:6vw}
   .brand img {width:48px}
+  .controls {margin-left:auto}
   .contact-link {font-size:13px; gap:10px; height:40px; padding:0 13px; margin-left:auto}
   .menu {display:grid; gap:6px; place-content:center; order:3; width:44px; height:44px; margin:0 -10px 0 14px}
   .menu span {width:24px; height:2px; background:var(--white); transition:transform .25s}
@@ -153,7 +166,7 @@ footer {padding:25px 0; justify-content:space-between; color:var(--muted); borde
   .primary {gap:15px}
   .strip {bottom:18px; gap:14px; font-size:10px; justify-content:space-between}
   .scroll {display:none}
-  .location {gap:9px}
+  .location {gap:9px; margin-inline:auto}
   .story-grid,.skills-grid,.projects {grid-template-columns:1fr; gap:40px}
   .portrait {aspect-ratio:1 / 1; width:min(100%,390px)}
   .chapter {padding:70px 0}
@@ -167,22 +180,24 @@ footer {padding:25px 0; justify-content:space-between; color:var(--muted); borde
   footer {font-size:10px}
 }
 @media (max-width:380px) {
+  .brand img {width:40px}
+  .contact-link {padding:0 10px}
+  .controls {gap:7px}
+  .menu {margin-left:5px}
   .btn {gap:7px; padding:0 12px}
   .secondary .out {display:none}
   .lead {font-size:16px}
 }
 @media (prefers-reduced-motion:no-preference) {
-  .moving .mouse::after {animation:scroll 2.2s ease-in-out infinite}
-  .moving .landscape img {animation:push 24s ease-in-out alternate infinite}
+  .landscape img {animation:push 24s ease-in-out alternate infinite}
   .intro {animation:enter 1s cubic-bezier(.2,.6,.25,1) both}
   .moving .reveal {transition:opacity .7s,transform .85s cubic-bezier(.16,1,.3,1)}
   .moving .waiting {opacity:0; transform:translateY(28px)}
 }
 @keyframes enter {from {opacity:0; transform:translateY(18px)}}
 @keyframes push {to {transform:scale(1.035)}}
-@keyframes scroll {50% {transform:translateY(8px)}}
 @media (prefers-reduced-motion:reduce) {
+  html {scroll-behavior:auto}
   *,*::before,*::after {transition:none!important}
 }
-html.still {scroll-behavior:auto}
-.still .intro {animation:none}
+.still .intro {animation-duration:0s}

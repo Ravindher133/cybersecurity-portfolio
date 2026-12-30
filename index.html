@@ -34,7 +34,13 @@
         <a href="#projects">Projects</a>
         <a href="#skills">Skills</a>
       </nav>
-      <a class="contact-link" href="#contact">Get in touch <svg aria-hidden="true"><use href="#external"/></svg></a>
+      <div class="controls">
+        <button type="button" id="motion" aria-label="Pause tour" hidden>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path class="pause" d="M9 5v14m6-14v14"/><path class="play" d="M7 5v14l11-7z"/><path class="replay" d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>
+          <span>Pause tour</span>
+        </button>
+        <a class="contact-link" href="#contact">Get in touch <svg aria-hidden="true"><use href="#external"/></svg></a>
+      </div>
     </div>
     <div class="progress"></div>
   </header>
@@ -55,14 +61,11 @@
         </div>
       </div>
       <div class="wrap strip">
-        <a href="#story" class="scroll"><span class="mouse"></span> Scroll to explore</a>
+        <a href="#story" class="scroll"><svg aria-hidden="true" class="down"><use href="#arrow"/></svg> Skip intro</a>
         <div class="location">
           <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/></svg>
           Dublin, Ireland <time></time>
         </div>
-        <button type="button" id="motion" aria-label="Pause motion" hidden>
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path class="pause" d="M9 5v14m6-14v14"/><path class="play" d="M7 5v14l11-7z"/></svg>
-        </button>
       </div>
     </section>
 
